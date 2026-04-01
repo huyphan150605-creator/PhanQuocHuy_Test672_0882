@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Rail Fence Cipher</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0f11;
+    --surface: #16181c;
+    --surface2: #1e2026;
+    --border: rgba(255,255,255,0.08);
+    --border-hover: rgba(255,255,255,0.16);
+    --text: #f0f0ee;
+    --muted: #888a8f;
+    --accent: #c8f060;
+    --accent-dim: rgba(200,240,96,0.12);
+    --accent-text: #0e0f11;
+    --danger: #ff6b6b;
+    --rail0: #60b4f0;
+    --rail1: #c8f060;
+    --rail2: #f0a060;
+    --r: 10px;
+  }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3rem 1rem 4rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  header h1 {
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  header h1 span { color: var(--accent); }
+
+  header p {
+    margin-top: 0.5rem;
+    font-size: 0.95rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 700px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 1.75rem;
+    animation: fadeUp 0.5s 0.1s ease both;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 4px;
+    margin-bottom: 1.5rem;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 9px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.01em;
+  }
+
+  .tab.active {
+    background: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .field { margin-bottom: 1.25rem; }
+
+  label {
+    display: block;
+    font-size: 0.78rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.5rem;
+  }
+
+  textarea, input[type="number"] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.95rem;
+    padding: 12px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    resize: vertical;
+  }
+
+  textarea { min-height: 100px; }
+  input[type="number"] { width: 100px; -moz-appearance: textfield; }
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  textarea:focus, input[type="number"]:focus {
+    border-color: var(--accent);
+  }
+
+  .row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+  }
+
+  .row .field { margin-bottom: 0; flex-shrink: 0; }
+
+  .btn {
+    padding: 11px 28px;
+    border-radius: 8px;
+    border: none;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s;
+    letter-spacing: 0.02em;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .btn-primary:active { transform: scale(0.97); }
+
+  .btn-ghost {
+    background: var(--surface2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .btn-ghost:hover { border-color: var(--border-hover); color: var(--text); }
+
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1.5rem 0;
+  }
+
+  .result-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.95rem;
+    min-height: 60px;
+    color: var(--muted);
+    font-style: italic;
+    word-break: break-all;
+    line-height: 1.7;
+    transition: border-color 0.2s;
+  }
+
+  .result-box.has-value {
+    color: var(--accent);
+    font-style: normal;
+    border-color: rgba(200,240,96,0.25);
+  }
+
+  .result-box.error {
+    color: var(--danger);
+    font-style: normal;
+    border-color: rgba(255,107,107,0.25);
+  }
+
+  .result-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 0.6rem;
+  }
+
+  .copy-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    transition: color 0.15s;
+    visibility: hidden;
+  }
+
+  .copy-btn:hover { color: var(--accent); }
+  .copy-btn.visible { visibility: visible; }
+
+  .char-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  /* Rail visualization */
+  .vis-wrap {
+    margin-top: 1.25rem;
+    display: none;
+  }
+
+  .vis-label {
+    font-size: 0.78rem;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.6rem;
+  }
+
+  .vis-scroll { overflow-x: auto; padding-bottom: 4px; }
+
+  .vis-table { border-collapse: separate; border-spacing: 3px; }
+
+  .vis-cell {
+    width: 28px;
+    height: 28px;
+    text-align: center;
+    vertical-align: middle;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 500;
+    border-radius: 5px;
+  }
+
+  .vis-char { background: var(--surface2); }
+  .vis-char.r0 { background: rgba(96,180,240,0.18); color: var(--rail0); border: 1px solid rgba(96,180,240,0.3); }
+  .vis-char.r1 { background: rgba(200,240,96,0.18); color: var(--rail1); border: 1px solid rgba(200,240,96,0.3); }
+  .vis-char.r2 { background: rgba(240,160,96,0.18); color: var(--rail2); border: 1px solid rgba(240,160,96,0.3); }
+  .vis-dot { color: #333; font-size: 10px; }
+
+  .err-msg {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--danger);
+    margin-top: 5px;
+    min-height: 1.2em;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .loading { opacity: 0.5; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Rail <span>Fence</span> Cipher</h1>
+  <p>transposition cipher // encode &amp; decode</p>
+</header>
+
+<div class="card">
+  <div class="tabs">
+    <button class="tab active" id="tab-enc" onclick="switchTab('enc')">Mã hoá</button>
+    <button class="tab" id="tab-dec" onclick="switchTab('dec')">Giải mã</button>
+  </div>
+
+  <div class="field">
+    <label id="input-label">Văn bản gốc</label>
+    <textarea id="input-text" placeholder="Nhập văn bản..." oninput="clearOutput()"></textarea>
+    <div class="err-msg" id="err-msg"></div>
+  </div>
+
+  <div class="row">
+    <div class="field">
+      <label>Số rails</label>
+      <input type="number" id="rails" value="3" min="2" max="20" oninput="clearOutput()" />
+    </div>
+    <button class="btn btn-primary" id="run-btn" onclick="run()">Mã hoá</button>
+    <button class="btn btn-ghost" onclick="clearAll()">Xoá</button>
+  </div>
+
+  <hr />
+
+  <div class="field">
+    <label id="output-label">Kết quả mã hoá</label>
+    <div class="result-box" id="output">Kết quả sẽ hiện ở đây...</div>
+    <div class="result-meta">
+      <button class="copy-btn" id="copy-btn" onclick="copyResult()">Sao chép</button>
+      <span class="char-count" id="char-count"></span>
+    </div>
+  </div>
+
+  <div class="vis-wrap" id="vis-wrap">
+    <div class="vis-label">Trực quan hoá Rail Fence</div>
+    <div class="vis-scroll">
+      <table class="vis-table" id="vis-table"></table>
+    </div>
+  </div>
+</div>
+
+<script>
+let mode = 'enc';
+
+function switchTab(m) {
+  mode = m;
+  document.getElementById('tab-enc').className = 'tab' + (m==='enc' ? ' active' : '');
+  document.getElementById('tab-dec').className = 'tab' + (m==='dec' ? ' active' : '');
+  document.getElementById('input-label').textContent  = m==='enc' ? 'Văn bản gốc' : 'Văn bản đã mã hoá';
+  document.getElementById('output-label').textContent = m==='enc' ? 'Kết quả mã hoá' : 'Kết quả giải mã';
+  document.getElementById('run-btn').textContent      = m==='enc' ? 'Mã hoá' : 'Giải mã';
+  document.getElementById('input-text').placeholder  = m==='enc' ? 'Nhập văn bản...' : 'Nhập ciphertext...';
+  clearOutput();
+}
+
+async function run() {
+  const text  = document.getElementById('input-text').value.trim();
+  const rails = parseInt(document.getElementById('rails').value) || 3;
+  const errEl = document.getElementById('err-msg');
+  errEl.textContent = '';
+
+  if (!text) { errEl.textContent = 'Vui lòng nhập văn bản.'; return; }
+  if (rails < 2) { errEl.textContent = 'Số rails phải >= 2.'; return; }
+
+  const card = document.querySelector('.card');
+  card.classList.add('loading');
+
+  try {
+    const endpoint = mode === 'enc' ? '/encrypt' : '/decrypt';
+    const res  = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, rails })
+    });
+    const data = await res.json();
+
+    const outEl = document.getElementById('output');
+    if (data.error) {
+      outEl.textContent = data.error;
+      outEl.className = 'result-box error';
+      document.getElementById('vis-wrap').style.display = 'none';
+    } else {
+      outEl.textContent = data.result;
+      outEl.className = 'result-box has-value';
+      document.getElementById('copy-btn').className = 'copy-btn visible';
+      document.getElementById('char-count').textContent = data.result.length + ' ký tự';
+      if (mode === 'enc') buildVis(text, rails);
+      else document.getElementById('vis-wrap').style.display = 'none';
+    }
+  } catch(e) {
+    const outEl = document.getElementById('output');
+    outEl.textContent = 'Lỗi kết nối server.';
+    outEl.className = 'result-box error';
+  } finally {
+    card.classList.remove('loading');
+  }
+}
+
+function buildVis(text, rails) {
+  if (text.length > 60) { document.getElementById('vis-wrap').style.display = 'none'; return; }
+  const n = text.length;
+  const grid = Array.from({length: rails}, () => Array(n).fill(null));
+  let r = 0, dir = 1;
+  for (let i = 0; i < n; i++) {
+    grid[r][i] = { ch: text[i], row: r };
+    if (r === 0) dir = 1;
+    else if (r === rails - 1) dir = -1;
+    r += dir;
+  }
+  const tb = document.getElementById('vis-table');
+  tb.innerHTML = '';
+  for (let row = 0; row < rails; row++) {
+    const tr = document.createElement('tr');
+    for (let col = 0; col < n; col++) {
+      const td = document.createElement('td');
+      const cell = grid[row][col];
+      if (cell) {
+        td.className = 'vis-cell vis-char r' + Math.min(cell.row, 2);
+        td.textContent = cell.ch;
+      } else {
+        td.className = 'vis-cell vis-dot';
+        td.textContent = '·';
+      }
+      tr.appendChild(td);
+    }
+    tb.appendChild(tr);
+  }
+  document.getElementById('vis-wrap').style.display = 'block';
+}
+
+function clearOutput() {
+  const outEl = document.getElementById('output');
+  outEl.textContent = 'Kết quả sẽ hiện ở đây...';
+  outEl.className = 'result-box';
+  document.getElementById('copy-btn').className = 'copy-btn';
+  document.getElementById('char-count').textContent = '';
+  document.getElementById('vis-wrap').style.display = 'none';
+  document.getElementById('err-msg').textContent = '';
+}
+
+function clearAll() {
+  document.getElementById('input-text').value = '';
+  clearOutput();
+}
+
+function copyResult() {
+  const txt = document.getElementById('output').textContent;
+  navigator.clipboard.writeText(txt).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = 'Đã sao chép!';
+    setTimeout(() => btn.textContent = 'Sao chép', 1500);
+  });
+}
+</script>
+</body>
+</html>
